@@ -1,7 +1,12 @@
+# FILE: core/urls.py
+# PURPOSE: URL routes for the core app (notifications, history, theme, cookies, about).
+# Included at the site root by gearshare/urls.py, so these are /notifications/, /history/, etc.
+
 from django.urls import path
 
 from . import views
 
+# Namespace, so templates can write {% url 'core:history' %}.
 app_name = "core"
 
 urlpatterns = [
