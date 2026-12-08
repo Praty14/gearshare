@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head"><div><h1>Notifications</h1><p>Requests, approvals, messages and security alerts.</p></div></div>
+  <div class="acct">
+    {% include "partials/account_nav.html" %}
+    <div class="panel">
+      <div class="toolbar">
+        <a class="chip-btn {% if show != 'unread' %}on{% endif %}" href="?show=all&kind={{ kind }}">All</a>
+        <a class="chip-btn {% if show == 'unread' %}on{% endif %}" href="?show=unread&kind={{ kind }}">Unread</a>
+        <div class="dd dd-left">
+          <button type="button" class="chip-btn dd-toggle {% if kind %}on{% endif %}">{{ kind_label }} <svg class="icon chev"><use href="#i-chev"/></svg></button>
+          <div class="dd-menu">
+            <a href="?show={{ show }}" {% if not kind %}aria-current="true"{% endif %}>All types</a>
+            {% for val, label in kinds %}<a href="?show={{ show }}&kind={{ val }}" {% if kind == val %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+          </div>
+        </div>
+        <form method="post" action="{% url 'core:notifications_mark_all' %}" style="margin-left:auto">{% csrf_token %}<button class="btn btn-sm"><svg class="icon"><use href="#i-check"/></svg>Mark all read</button></form>
+      </div>
+
+      {% for n in page %}
+        <div class="notif-page-row {% if not n.is_read %}unread{% endif %}">
+          <i class="dot"></i>
+          <div>
+            <a class="title" href="{% url 'core:notification_open' n.pk %}">{{ n.title }}</a>
+            {% if n.body %}<p>{{ n.body }}</p>{% endif %}
+            <span class="tiny muted">{{ n.get_kind_display }} · {{ n.created|timesince }} ago</span>
+          </div>
+          <form method="post" action="{% url 'core:notification_delete' n.pk %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" aria-label="Delete notification"><svg class="icon"><use href="#i-x"/></svg></button></form>
+        </div>
+      {% empty %}
+        <div class="empty"><svg class="icon"><use href="#i-bell"/></svg><h3>You're all caught up</h3><p class="small">New notifications appear here and on the bell.</p></div>
+      {% endfor %}
+
+      {% if page.paginator.num_pages > 1 %}
+      <nav class="pagination">
+        {% if page.has_previous %}<a class="btn btn-sm" href="?show={{ show }}&kind={{ kind }}&page={{ page.previous_page_number }}">Newer</a>{% endif %}
+        <span class="btn btn-sm btn-ghost">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a class="btn btn-sm" href="?show={{ show }}&kind={{ kind }}&page={{ page.next_page_number }}">Older</a>{% endif %}
+      </nav>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
