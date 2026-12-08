@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.env
+db.sqlite3
+media/
+staticfiles/
+static/img/auth.jpg
+.DS_Store
+.idea/
+.vscode/
+*.log

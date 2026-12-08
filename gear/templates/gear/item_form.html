@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{% if creating %}Lend an item{% else %}Edit {{ item.title }}{% endif %}{% endblock %}
+{% block content %}
+<div class="mid">
+  <div class="page-head">
+    <div>
+      <h1>{% if creating %}Lend an item{% else %}Edit listing{% endif %}</h1>
+      <p>{% if creating %}Good photos and a clear pickup spot get the most requests.{% else %}<a href="{{ item.get_absolute_url }}">View listing</a>{% endif %}</p>
+    </div>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+
+    <div class="panel">
+      <h3>Photos</h3>
+      {% if item %}
+        <div class="previews" style="margin-bottom:1rem">
+          {% for im in item.images.all %}
+            <figure>
+              <img src="{{ im.thumb_url }}" alt="">
+              {% if forloop.first %}<span class="tag cover-mark">Cover</span>{% endif %}
+              <figcaption style="display:flex;gap:.3rem;justify-content:space-between;background:rgba(0,0,0,.65)">
+                {% if not forloop.first %}<button class="linklike" style="color:#fff;font-size:.72rem" form="cover-{{ im.pk }}">Make cover</button>{% else %}<span>{{ im.width }}×{{ im.height }}</span>{% endif %}
+                <button class="linklike" style="color:#ffb3a6;font-size:.72rem" form="del-{{ im.pk }}">Remove</button>
+              </figcaption>
+            </figure>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <div class="field{% if form.photos.errors %} has-error{% endif %}">
+        <div class="dropzone">
+          <svg class="icon"><use href="#i-upload"/></svg>
+          <strong data-drop-label data-default="Drop photos here or click to choose">Drop photos here or click to choose</strong>
+          <p class="small muted" style="margin:.3rem 0 0">{{ form.photos.help_text }} We keep them sharp — up to 2000px, high-quality JPEG.</p>
+          {{ form.photos }}
+        </div>
+        <div class="previews" {% if item %}data-has-existing="1"{% endif %}></div>
+        {{ form.photos.errors }}
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Details</h3>
+      {% include "partials/field.html" with field=form.title %}
+      <div class="row-2">
+        {% include "partials/field.html" with field=form.category %}
+        {% include "partials/field.html" with field=form.condition %}
+      </div>
+      {% include "partials/field.html" with field=form.description %}
+    </div>
+
+    <div class="panel">
+      <h3>Availability &amp; pickup</h3>
+      <div class="row-3">
+        {% include "partials/field.html" with field=form.available_from %}
+        {% include "partials/field.html" with field=form.available_to %}
+        {% include "partials/field.html" with field=form.max_days %}
+      </div>
+      <div class="row-2">
+        {% include "partials/field.html" with field=form.pickup_location %}
+        {% include "partials/field.html" with field=form.deposit %}
+      </div>
+      {% include "partials/field.html" with field=form.is_active %}
+    </div>
+
+    <div style="display:flex;gap:.6rem;justify-content:space-between;margin-top:1.4rem;flex-wrap:wrap">
+      <button class="btn btn-primary btn-lg" type="submit">{% if creating %}Publish listing{% else %}Save changes{% endif %}</button>
+      {% if item %}<button class="btn btn-danger" type="submit" form="delete-item">Delete listing</button>{% endif %}
+    </div>
+  </form>
+
+  {% if item %}
+    <form id="delete-item" method="post" action="{% url 'gear:item_delete' item.slug %}" data-confirm="Delete “{{ item.title }}” and its photos? This can't be undone.">{% csrf_token %}</form>
+    {% for im in item.images.all %}
+      <form id="cover-{{ im.pk }}" method="post" action="{% url 'gear:image_action' im.pk %}">{% csrf_token %}<input type="hidden" name="action" value="cover"></form>
+      <form id="del-{{ im.pk }}" method="post" action="{% url 'gear:image_action' im.pk %}" data-confirm="Remove this photo?">{% csrf_token %}<input type="hidden" name="action" value="delete"></form>
+    {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}No access{% endblock %}
+{% block content %}
+<div class="mid" style="padding-block:5rem;text-align:center">
+  <span class="tag tag-hidden" style="font-size:.95rem">Not your loan</span>
+  <h1 style="margin-top:1rem">You don't have access to this page</h1>
+  <p class="lede" style="margin-inline:auto">Loans are only visible to the borrower and the owner.</p>
+  <a class="btn btn-primary" href="{% url 'gear:dashboard' %}">Go to dashboard</a>
+</div>
+{% endblock %}

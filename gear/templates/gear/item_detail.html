@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block description %}{{ item.description|truncatechars:150 }}{% endblock %}
+{% block content %}
+{% with st=item.status_label imgs=item.images.all %}
+<div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="{% url 'gear:browse' %}?reset=1">All gear</a> / <a href="{{ item.category.get_absolute_url }}">{{ item.category.name }}</a> / {{ item.title }}</nav>
+
+  <div class="detail">
+    <div>
+      <div class="gallery-main">
+        {% if imgs %}
+          <img id="gallery-main-img" src="{{ imgs.0.image.url }}" alt="{{ item.title }}" width="{{ imgs.0.width }}" height="{{ imgs.0.height }}" fetchpriority="high">
+        {% endif %}
+        <span class="tag-string"><span class="tag tag-{{ st.0 }}">{{ st.1 }}</span></span>
+        {% if imgs %}<button class="btn btn-sm zoom-btn" type="button" data-lightbox><svg class="icon"><use href="#i-zoom"/></svg>Full size</button>{% endif %}
+      </div>
+      {% if imgs|length > 1 %}
+        <div class="thumbs" aria-label="Photos">
+          {% for im in imgs %}
+            <button type="button" data-full="{{ im.image.url }}" aria-current="{% if forloop.first %}true{% else %}false{% endif %}" aria-label="Photo {{ forloop.counter }}">
+              <img src="{{ im.thumb_url }}" alt="" loading="lazy">
+            </button>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div style="margin-top:2rem">
+        <h1 style="margin-bottom:.3rem">{{ item.title }}</h1>
+        <p class="muted" style="display:flex;gap:1rem;flex-wrap:wrap;align-items:center">
+          <span>{{ item.category.name }}</span>
+          {% if avg %}<a href="#reviews" class="rating-inline" style="text-decoration:none"><svg class="icon"><use href="#i-star"/></svg>{{ avg }} · {{ reviews|length }} review{{ reviews|length|pluralize }}</a>{% endif %}
+          <span><svg class="icon"><use href="#i-eye"/></svg> {{ item.view_count }} view{{ item.view_count|pluralize }}</span>
+        </p>
+
+        <dl class="facts">
+          <div><dt>Condition</dt><dd>{{ item.get_condition_display }}</dd></div>
+          <div><dt>Deposit</dt><dd>{% if item.deposit %}${{ item.deposit }}{% else %}None{% endif %}</dd></div>
+          <div><dt>Pickup</dt><dd>{{ item.pickup_location }}</dd></div>
+          <div><dt>Longest loan</dt><dd>{{ item.max_days }} day{{ item.max_days|pluralize }}</dd></div>
+        </dl>
+
+        <h3>About this item</h3>
+        <p class="desc">{{ item.description }}</p>
+
+        <div class="owner-card">
+          {% include "partials/avatar.html" with person=item.owner size="md" %}
+          <div style="flex:1">
+            <a href="{% url 'accounts:public_profile' item.owner.username %}">{{ item.owner.get_full_name|default:item.owner.username }}</a>
+            {% with r=item.owner.profile.rating %}
+              <div class="small muted">{% if r.1 %}★ {{ r.0 }} from {{ r.1 }} review{{ r.1|pluralize }} · {% endif %}{{ item.owner.profile.program|default:"UWindsor student" }}</div>
+            {% endwith %}
+          </div>
+          {% if user == item.owner %}
+            <a class="btn btn-sm" href="{% url 'gear:item_edit' item.slug %}"><svg class="icon"><use href="#i-edit"/></svg>Edit listing</a>
+          {% endif %}
+        </div>
+
+        <section id="reviews">
+          <h3>Reviews</h3>
+          {% for r in reviews %}
+            <div class="review">
+              {% include "partials/avatar.html" with person=r.reviewer size="sm" %}
+              <div>
+                <strong>{{ r.reviewer.first_name|default:r.reviewer.username }}</strong>
+                <span class="stars" aria-label="{{ r.rating }} out of 5">{% for i in "12345" %}{% if forloop.counter <= r.rating %}★{% else %}<span style="color:var(--line)">★</span>{% endif %}{% endfor %}</span>
+                <span class="muted small">· {{ r.created|date:"M j, Y" }}</span>
+                {% if r.comment %}<p>{{ r.comment }}</p>{% endif %}
+              </div>
+            </div>
+          {% empty %}
+            <p class="muted">No reviews yet. Borrowers can review after returning the item.</p>
+          {% endfor %}
+        </section>
+      </div>
+    </div>
+
+    <aside id="request">
+      <div class="checkout">
+        <div class="checkout-top">
+          <strong>{% if item.deposit %}${{ item.deposit|floatformat:0 }} deposit{% else %}Free to borrow{% endif %}</strong>
+          <span class="small">{{ item.available_from|date:"M j" }} – {{ item.available_to|date:"M j, Y" }}</span>
+        </div>
+        <div class="checkout-body">
+          {% if busy %}
+            <span class="label">Already booked</span>
+            <ul class="busy-list">{% for b in busy %}<li>{{ b.start_date|date:"M j" }} – {{ b.end_date|date:"M j" }}</li>{% endfor %}</ul>
+          {% endif %}
+
+          {% if user == item.owner %}
+            <p>This is your listing.{% if pending_count %} You have <strong>{{ pending_count }}</strong> request{{ pending_count|pluralize }} waiting.{% endif %}</p>
+            <a class="btn btn-primary btn-block" href="{% url 'gear:dashboard' %}">Open dashboard</a>
+          {% elif my_open %}
+            <p>You have a request for {{ my_open.start_date|date:"M j" }} – {{ my_open.end_date|date:"M j" }}.</p>
+            <span class="pill pill-{{ my_open.status }}">{{ my_open.get_status_display }}</span>
+            <a class="btn btn-primary btn-block" style="margin-top:1rem" href="{{ my_open.get_absolute_url }}">View request</a>
+          {% elif form %}
+            <form method="post" action="{% url 'gear:request_loan' item.slug %}">
+              {% csrf_token %}
+              <div class="row-2">
+                {% include "partials/field.html" with field=form.start_date %}
+                {% include "partials/field.html" with field=form.end_date %}
+              </div>
+              {% include "partials/field.html" with field=form.message %}
+              <div class="est"><span>Loan length</span><strong id="loan-est" data-max="{{ item.max_days }}">—</strong></div>
+              <button class="btn btn-tag btn-lg btn-block" type="submit">Request to borrow</button>
+              <p class="tiny muted" style="margin:.7rem 0 0;text-align:center">You won't be charged. The owner confirms first.</p>
+            </form>
+          {% else %}
+            <p>Sign in to pick dates and message the owner.</p>
+            <a class="btn btn-tag btn-lg btn-block" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Sign in to request</a>
+            <a class="btn btn-block" style="margin-top:.5rem" href="{% url 'accounts:register' %}?next={{ request.path|urlencode }}">Create an account</a>
+          {% endif %}
+
+          <button class="btn btn-ghost btn-block" style="margin-top:.6rem" type="button" data-save="{% url 'gear:toggle_save' item.pk %}" aria-pressed="{% if item.pk in saved_ids %}true{% else %}false{% endif %}">
+            <svg class="icon"><use href="#i-heart"/></svg><span data-save-label>{% if item.pk in saved_ids %}Saved{% else %}Save{% endif %}</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  {% if similar %}
+  <section class="section" style="padding-bottom:0">
+    <div class="section-head"><h2>More in {{ item.category.name }}</h2></div>
+    <div class="grid-items">{% for item in similar %}{% include "partials/item_card.html" %}{% endfor %}</div>
+  </section>
+  {% endif %}
+  {% if recent %}
+  <section class="section" style="padding-bottom:0">
+    <div class="section-head"><h2>Recently viewed</h2></div>
+    <div class="grid-items">{% for item in recent %}{% include "partials/item_card.html" %}{% endfor %}</div>
+  </section>
+  {% endif %}
+</div>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-label="Photo viewer">
+  <img id="lb-img" alt="{{ item.title }}">
+  <button class="lb-close" type="button" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+  {% if imgs|length > 1 %}
+  <button class="lb-prev" type="button" aria-label="Previous photo"><svg class="icon"><use href="#i-left"/></svg></button>
+  <button class="lb-next" type="button" aria-label="Next photo"><svg class="icon"><use href="#i-right"/></svg></button>
+  {% else %}<button class="lb-prev" hidden></button><button class="lb-next" hidden></button>{% endif %}
+</div>
+{% endwith %}
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}{{ loan.item.title }} · loan{% endblock %}
+{% block content %}
+<div class="wrap">
+  <nav class="crumbs"><a href="{% url 'gear:dashboard' %}">Dashboard</a> / Loan #{{ loan.pk }}</nav>
+  <div class="page-head" style="padding-top:.4rem">
+    <div style="display:flex;gap:1rem;align-items:center">
+      {% if loan.item.cover %}<img src="{{ loan.item.cover.thumb_url }}" alt="" style="width:96px;aspect-ratio:4/3;object-fit:cover;border-radius:10px">{% endif %}
+      <div>
+        <h1 style="font-size:1.8rem"><a href="{{ loan.item.get_absolute_url }}" style="color:inherit;text-decoration:none">{{ loan.item.title }}</a></h1>
+        <p>{% if is_owner %}Requested by{% else %}Lent by{% endif %} <a href="{% url 'accounts:public_profile' other.username %}">{{ other.get_full_name|default:other.username }}</a> · {{ loan.start_date|date:"D M j" }} – {{ loan.end_date|date:"D M j" }} ({{ loan.days }} day{{ loan.days|pluralize }})</p>
+      </div>
+    </div>
+    <span class="pill pill-{% if loan.is_overdue %}overdue{% else %}{{ loan.status }}{% endif %}" style="font-size:.9rem">{% if loan.is_overdue %}Overdue{% else %}{{ loan.get_status_display }}{% endif %}</span>
+  </div>
+
+  <div class="loan-grid">
+    <div>
+      <div class="panel" id="thread">
+        <div class="panel-head"><h3>Messages with {{ other.first_name|default:other.username }}</h3></div>
+        <div class="thread">
+          {% for m in thread %}
+            <div class="bubble {% if m.sender == user %}mine{% endif %}">
+              <p>{{ m.body }}</p>
+              {% if m.attachment %}<p style="margin-top:.35rem"><svg class="icon"><use href="#i-clip"/></svg> <a href="{{ m.attachment.url }}" target="_blank" rel="noopener">{{ m.attachment_name }}</a></p>{% endif %}
+              <time>{{ m.sender.first_name|default:m.sender.username }} · {{ m.created|date:"M j, g:i a" }}</time>
+            </div>
+          {% empty %}
+            <p class="muted">No messages yet. Use this to sort out pickup time and place.</p>
+          {% endfor %}
+        </div>
+        {% if loan.status != "declined" and loan.status != "cancelled" %}
+        <form class="compose" method="post" action="{% url 'gear:send_message' loan.pk %}" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div><label class="sr-only" for="id_body">Message</label>{{ message_form.body }}</div>
+          <button class="btn btn-primary" type="submit">Send</button>
+          <label class="file-line muted"><svg class="icon"><use href="#i-clip"/></svg> Attach a photo or PDF (optional): {{ message_form.attachment }}</label>
+        </form>
+        {% endif %}
+      </div>
+
+      {% if review_form %}
+      <div class="panel" id="review">
+        <h3>How did it go?</h3>
+        <form method="post" action="{% url 'gear:leave_review' loan.pk %}">
+          {% csrf_token %}
+          <fieldset style="border:0;padding:0;margin:0 0 1rem">
+            <legend class="label">Rating</legend>
+            <div class="star-input">
+              {% for v in "54321" %}
+                <input type="radio" name="rating" id="star{{ v }}" value="{{ v }}" required>
+                <label for="star{{ v }}" title="{{ v }} star{{ v|pluralize }}">★</label>
+              {% endfor %}
+            </div>
+          </fieldset>
+          {% include "partials/field.html" with field=review_form.comment %}
+          <button class="btn btn-primary" type="submit">Post review</button>
+        </form>
+      </div>
+      {% elif loan.review %}
+      <div class="panel"><h3>Review</h3><p><span class="stars">{% for i in "12345" %}{% if forloop.counter <= loan.review.rating %}★{% endif %}{% endfor %}</span> {{ loan.review.comment }}</p></div>
+      {% endif %}
+    </div>
+
+    <aside>
+      <div class="panel">
+        <h3>What's next</h3>
+        {% if is_owner %}
+          {% if loan.status == "pending" %}
+            <p class="small muted">Approving books these dates and declines any other request that overlaps.</p>
+            <form method="post" action="{% url 'gear:loan_action' loan.pk 'approve' %}" style="margin-bottom:.5rem">{% csrf_token %}<button class="btn btn-good btn-block">Approve request</button></form>
+            <form method="post" action="{% url 'gear:loan_action' loan.pk 'decline' %}">{% csrf_token %}
+              <div class="field"><label for="note">Reason (optional)</label><input id="note" name="note" type="text" placeholder="e.g. I need it myself that weekend"></div>
+              <button class="btn btn-danger btn-block">Decline</button>
+            </form>
+          {% elif loan.status == "approved" %}
+            <p class="small muted">Once you've handed it over, mark it so the due-date countdown starts.</p>
+            <form method="post" action="{% url 'gear:loan_action' loan.pk 'pickup' %}">{% csrf_token %}<button class="btn btn-primary btn-block">Mark handed over</button></form>
+          {% elif loan.status == "active" %}
+            <p class="small muted">Due back {{ loan.end_date|date:"D M j" }}{% if loan.is_overdue %} — <strong class="bad">overdue</strong>{% endif %}.</p>
+            <form method="post" action="{% url 'gear:loan_action' loan.pk 'return' %}">{% csrf_token %}<button class="btn btn-primary btn-block">Mark returned</button></form>
+          {% else %}<p class="small muted">This loan is closed.</p>{% endif %}
+        {% else %}
+          {% if loan.status == "pending" %}<p class="small muted">Waiting for {{ other.first_name|default:other.username }} to reply. You'll get a notification.</p>
+          {% elif loan.status == "approved" %}<p class="small">Pick up at <strong>{{ loan.item.pickup_location }}</strong> on {{ loan.start_date|date:"D M j" }}.</p>
+          {% elif loan.status == "active" %}<p class="small">Return by <strong>{{ loan.end_date|date:"D M j" }}</strong>{% if loan.days_left >= 0 %} — {{ loan.days_left }} day{{ loan.days_left|pluralize }} left{% endif %}.</p>
+          {% elif loan.status == "declined" %}<p class="small">{{ loan.owner_note|default:"The owner couldn't lend it for those dates." }}</p>
+          {% else %}<p class="small muted">This loan is closed.</p>{% endif %}
+          {% if loan.status == "pending" or loan.status == "approved" %}
+            <form method="post" action="{% url 'gear:loan_action' loan.pk 'cancel' %}" data-confirm="Cancel this request?">{% csrf_token %}<button class="btn btn-danger btn-block">Cancel request</button></form>
+          {% endif %}
+        {% endif %}
+      </div>
+
+      <div class="panel">
+        <h3>History</h3>
+        <ol class="timeline">
+          <li class="done"><strong>Requested</strong><time>{{ loan.created|date:"M j, g:i a" }}</time></li>
+          {% for a in timeline %}{% if a.verb != "requested" and a.verb != "messaged" %}
+            <li class="done"><strong>{{ a.get_verb_display }}</strong> <span class="small muted">by {{ a.user.first_name|default:a.user.username }}</span><time>{{ a.created|date:"M j, g:i a" }}</time></li>
+          {% endif %}{% endfor %}
+          {% if loan.status == "pending" %}<li class="todo">Owner approves</li><li class="todo">Pickup</li><li class="todo">Return</li>
+          {% elif loan.status == "approved" %}<li class="todo">Pickup on {{ loan.start_date|date:"M j" }}</li><li class="todo">Return by {{ loan.end_date|date:"M j" }}</li>
+          {% elif loan.status == "active" %}<li class="todo">Return by {{ loan.end_date|date:"M j" }}</li>{% endif %}
+        </ol>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

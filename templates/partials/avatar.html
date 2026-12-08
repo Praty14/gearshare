@@ -1,0 +1,1 @@
+{% if person.profile.avatar %}<img class="avatar{% if size %} avatar-{{ size }}{% endif %}" src="{{ person.profile.avatar.url }}" alt="{{ person.get_full_name|default:person.username }}" loading="lazy">{% else %}<span class="avatar{% if size %} avatar-{{ size }}{% endif %}" aria-hidden="true">{{ person.profile.initials }}</span>{% endif %}

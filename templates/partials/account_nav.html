@@ -1,0 +1,10 @@
+{% with n=request.resolver_match.url_name %}
+<nav class="side-nav" aria-label="Account">
+  <a href="{% url 'accounts:profile' %}" {% if n == 'profile' %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-user"/></svg>Profile</a>
+  <a href="{% url 'accounts:security' %}" {% if n == 'security' %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-shield"/></svg>Sign-ins &amp; sessions</a>
+  <a href="{% url 'accounts:password_change' %}" {% if n == 'password_change' %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-key"/></svg>Password</a>
+  <a href="{% url 'core:notifications' %}" {% if n == 'notifications' %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-bell"/></svg>Notifications</a>
+  <a href="{% url 'core:history' %}" {% if n == 'history' %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-history"/></svg>History</a>
+  <a href="{% url 'core:cookies' %}" {% if n == 'cookies' %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-cookie"/></svg>Cookies &amp; data</a>
+</nav>
+{% endwith %}

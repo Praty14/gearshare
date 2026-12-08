@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Borrow gear from other students{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="wrap hero-inner">
+    <div>
+      <h1>Borrow it from someone on campus.</h1>
+      <p class="lede">Cameras for a project, a tent for the weekend, a drill for move-in day. Find it on GearShare, pick it up between classes, and bring it back when you're done.</p>
+      <form class="hero-search" action="{% url 'gear:browse' %}" role="search">
+        <label class="sr-only" for="hero-q">What do you need?</label>
+        <input id="hero-q" type="search" name="q" placeholder="What do you need?">
+        <button class="btn btn-primary" type="submit"><svg class="icon"><use href="#i-search"/></svg>Search</button>
+      </form>
+      <div class="hero-quick">
+        {% for c in categories|slice:":5" %}<a href="{{ c.get_absolute_url }}">{{ c.name }}</a>{% endfor %}
+      </div>
+      {% if not user.is_authenticated %}
+        <p style="margin-top:1.6rem" class="small"><a style="color:#ffd355" href="{% url 'accounts:guest' %}">Look around as a guest</a> <span style="color:#9fb6c9">— no account needed to browse.</span></p>
+      {% endif %}
+      <div class="stat-line">
+        <div><strong>{{ stats.items }}</strong><span>items listed</span></div>
+        <div><strong>{{ stats.lenders }}</strong><span>students lending</span></div>
+        <div><strong>{{ stats.loans }}</strong><span>loans so far</span></div>
+      </div>
+    </div>
+    <div class="hero-board" aria-hidden="true">
+      {% for item in latest|slice:":3" %}
+        <div class="hero-photo">
+          {% if item.cover %}<img src="{{ item.cover.thumb_url }}" alt="">{% endif %}
+          {% with st=item.status_label %}<span class="tag tag-{{ st.0 }}">{{ item.title|truncatechars:26 }}</span>{% endwith %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head"><h2>Browse by category</h2></div>
+    <div class="cat-row">
+      {% for c in categories %}
+        <a class="cat-chip" href="{{ c.get_absolute_url }}">
+          <svg class="icon"><use href="#i-{{ c.icon }}"/></svg>
+          <div><strong>{{ c.name }}</strong><span>{{ c.n }} item{{ c.n|pluralize }}</span></div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Just listed</h2>
+      <a class="btn btn-sm" href="{% url 'gear:browse' %}?reset=1">See all gear</a>
+    </div>
+    <div class="grid-items">
+      {% for item in latest %}{% include "partials/item_card.html" %}{% empty %}
+        <div class="empty" style="grid-column:1/-1"><h3>Nothing listed yet</h3><p>Be the first — <a href="{% url 'gear:item_create' %}">lend an item</a>.</p></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if recent %}
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="section-head"><h2>You looked at these</h2><span class="muted small">Kept in your session, cleared when it ends</span></div>
+    <div class="grid-items">{% for item in recent %}{% include "partials/item_card.html" %}{% endfor %}</div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section" style="padding-top:1rem">
+  <div class="wrap">
+    <div class="section-head"><h2>How a loan works</h2></div>
+    <ol class="steps" style="padding:0;margin:0">
+      <li><strong>Find it</strong><p>Search by keyword, category or the dates you need it.</p></li>
+      <li><strong>Request dates</strong><p>Pick a start and return date and add a note for the owner.</p></li>
+      <li><strong>Owner approves</strong><p>You get a notification, and any clashing requests are closed.</p></li>
+      <li><strong>Pick it up</strong><p>Meet at the pickup spot. Chat in the loan thread if plans change.</p></li>
+      <li><strong>Return &amp; review</strong><p>Bring it back on time and leave a rating for the next borrower.</p></li>
+    </ol>
+  </div>
+</section>
+{% endblock %}

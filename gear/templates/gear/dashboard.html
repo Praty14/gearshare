@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <div>
+      <h1>Hi, {{ user.first_name|default:user.username }}</h1>
+      <p>{% if incoming %}{{ incoming|length }} request{{ incoming|length|pluralize }} need{{ incoming|length|pluralize:"s," }} your answer.{% else %}No requests waiting on you.{% endif %}</p>
+    </div>
+    <a class="btn btn-primary" href="{% url 'gear:item_create' %}"><svg class="icon"><use href="#i-plus"/></svg>Lend an item</a>
+  </div>
+
+  {% if last_visit %}
+    <div class="welcome"><svg class="icon"><use href="#i-clock"/></svg><span>Welcome back — your last visit was {{ last_visit|naturaltime }}. <a href="{% url 'core:history' %}">See what happened since</a>.</span></div>
+  {% endif %}
+
+  <div class="dash">
+    <div>
+      <div class="panel">
+        <div class="tabs" role="tablist" aria-label="Loans">
+          <button role="tab" id="tab-requests" aria-controls="p-requests" aria-selected="true">Requests<span class="count">{{ incoming|length }}</span></button>
+          <button role="tab" id="tab-lending" aria-controls="p-lending" aria-selected="false">Lending<span class="count">{{ lending|length }}</span></button>
+          <button role="tab" id="tab-borrowing" aria-controls="p-borrowing" aria-selected="false">Borrowing<span class="count">{{ borrowing|length }}</span></button>
+          <button role="tab" id="tab-listings" aria-controls="p-listings" aria-selected="false">My listings<span class="count">{{ listings|length }}</span></button>
+        </div>
+
+        <div role="tabpanel" id="p-requests" aria-labelledby="tab-requests">
+          {% for loan in incoming %}
+            <div class="loan-row">
+              <div class="thumb">{% if loan.item.cover %}<img src="{{ loan.item.cover.thumb_url }}" alt="">{% endif %}</div>
+              <div>
+                <h4><a href="{{ loan.get_absolute_url }}">{{ loan.item.title }}</a></h4>
+                <div class="sub">{{ loan.borrower.get_full_name|default:loan.borrower.username }}{% with r=loan.borrower.profile.rating %}{% if r.1 %} (★ {{ r.0 }}){% endif %}{% endwith %} · {{ loan.start_date|date:"M j" }} – {{ loan.end_date|date:"M j" }} · {{ loan.days }} day{{ loan.days|pluralize }}</div>
+                {% if loan.message %}<div class="small" style="margin-top:.2rem">“{{ loan.message|truncatechars:90 }}”</div>{% endif %}
+              </div>
+              <div class="actions">
+                <form method="post" action="{% url 'gear:loan_action' loan.pk 'approve' %}">{% csrf_token %}<button class="btn btn-good btn-sm"><svg class="icon"><use href="#i-check"/></svg>Approve</button></form>
+                <form method="post" action="{% url 'gear:loan_action' loan.pk 'decline' %}">{% csrf_token %}<button class="btn btn-danger btn-sm">Decline</button></form>
+              </div>
+            </div>
+          {% empty %}
+            <div class="empty" style="padding:2rem 1rem"><h3>No requests right now</h3><p class="small">When someone asks to borrow your gear it lands here.</p></div>
+          {% endfor %}
+        </div>
+
+        <div role="tabpanel" id="p-lending" aria-labelledby="tab-lending" hidden>
+          {% for loan in lending %}
+            <div class="loan-row">
+              <div class="thumb">{% if loan.item.cover %}<img src="{{ loan.item.cover.thumb_url }}" alt="">{% endif %}</div>
+              <div>
+                <h4><a href="{{ loan.get_absolute_url }}">{{ loan.item.title }}</a> → {{ loan.borrower.first_name|default:loan.borrower.username }}</h4>
+                <div class="sub">
+                  <span class="pill pill-{% if loan.is_overdue %}overdue{% else %}{{ loan.status }}{% endif %}">{% if loan.is_overdue %}Overdue{% else %}{{ loan.get_status_display }}{% endif %}</span>
+                  <span class="due {% if loan.is_overdue %}late{% elif loan.days_left <= 2 %}soon{% endif %}">Due {{ loan.end_date|date:"M j" }}</span>
+                </div>
+              </div>
+              <div class="actions">
+                {% if loan.status == "approved" %}
+                  <form method="post" action="{% url 'gear:loan_action' loan.pk 'pickup' %}">{% csrf_token %}<button class="btn btn-sm">Mark handed over</button></form>
+                {% else %}
+                  <form method="post" action="{% url 'gear:loan_action' loan.pk 'return' %}">{% csrf_token %}<button class="btn btn-primary btn-sm">Mark returned</button></form>
+                {% endif %}
+              </div>
+            </div>
+          {% empty %}
+            <div class="empty" style="padding:2rem 1rem"><h3>Nothing lent out</h3><p class="small">Approved and active loans of your gear show here with due dates.</p></div>
+          {% endfor %}
+        </div>
+
+        <div role="tabpanel" id="p-borrowing" aria-labelledby="tab-borrowing" hidden>
+          {% for loan in borrowing %}
+            <div class="loan-row">
+              <div class="thumb">{% if loan.item.cover %}<img src="{{ loan.item.cover.thumb_url }}" alt="">{% endif %}</div>
+              <div>
+                <h4><a href="{{ loan.get_absolute_url }}">{{ loan.item.title }}</a></h4>
+                <div class="sub">From {{ loan.item.owner.first_name|default:loan.item.owner.username }} · {{ loan.start_date|date:"M j" }} – {{ loan.end_date|date:"M j" }}</div>
+              </div>
+              <div class="actions">
+                <span class="pill pill-{% if loan.is_overdue %}overdue{% else %}{{ loan.status }}{% endif %}">{% if loan.is_overdue %}Overdue{% else %}{{ loan.get_status_display }}{% endif %}</span>
+                <a class="btn btn-sm" href="{{ loan.get_absolute_url }}#thread"><svg class="icon"><use href="#i-msg"/></svg>Chat</a>
+              </div>
+            </div>
+          {% empty %}
+            <div class="empty" style="padding:2rem 1rem"><h3>You're not borrowing anything</h3><p class="small"><a href="{% url 'gear:browse' %}?reset=1">Browse gear</a> to find something.</p></div>
+          {% endfor %}
+        </div>
+
+        <div role="tabpanel" id="p-listings" aria-labelledby="tab-listings" hidden>
+          {% for item in listings %}
+            {% with st=item.status_label %}
+            <div class="loan-row">
+              <div class="thumb">{% if item.cover %}<img src="{{ item.cover.thumb_url }}" alt="">{% endif %}</div>
+              <div>
+                <h4><a href="{{ item.get_absolute_url }}">{{ item.title }}</a></h4>
+                <div class="sub"><span class="tag tag-{{ st.0 }}">{{ st.1 }}</span> &nbsp;{{ item.view_count }} view{{ item.view_count|pluralize }}{% if item.avg_rating %} · ★ {{ item.avg_rating|floatformat:1 }}{% endif %}{% if item.pending %} · <strong>{{ item.pending }} pending</strong>{% endif %}</div>
+              </div>
+              <div class="actions"><a class="btn btn-sm" href="{% url 'gear:item_edit' item.slug %}"><svg class="icon"><use href="#i-edit"/></svg>Edit</a></div>
+            </div>
+            {% endwith %}
+          {% empty %}
+            <div class="empty" style="padding:2rem 1rem"><h3>You haven't listed anything</h3><p class="small">Got a camera, tent or tool that sits idle? <a href="{% url 'gear:item_create' %}">List it</a>.</p></div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <aside>
+      <div class="panel">
+        <div class="kv">
+          <div><strong>{{ listings|length }}</strong><span>listings</span></div>
+          <div><strong>{{ lent_total }}</strong><span>loans completed</span></div>
+          <div><strong>{{ unread_threads }}</strong><span>unread chats</span></div>
+        </div>
+      </div>
+      {% if to_review %}
+      <div class="panel">
+        <h3>Leave a review</h3>
+        <ul class="mini-list">
+          {% for loan in to_review %}
+            <li><a href="{{ loan.get_absolute_url }}#review">{{ loan.item.title }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+      {% if recent %}
+      <div class="panel">
+        <h3>Recently viewed</h3>
+        <ul class="mini-list">
+          {% for item in recent %}
+            <li>{% if item.cover %}<img src="{{ item.cover.thumb_url }}" alt="">{% endif %}<a href="{{ item.get_absolute_url }}">{{ item.title }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+      <div class="panel">
+        <h3>Shortcuts</h3>
+        <ul class="mini-list">
+          <li><svg class="icon"><use href="#i-history"/></svg><a href="{% url 'core:history' %}">Your history</a></li>
+          <li><svg class="icon"><use href="#i-bell"/></svg><a href="{% url 'core:notifications' %}">Notifications</a></li>
+          <li><svg class="icon"><use href="#i-shield"/></svg><a href="{% url 'accounts:security' %}">Sign-ins &amp; sessions</a></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

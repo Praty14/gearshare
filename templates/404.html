@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Not found{% endblock %}
+{% block content %}
+<div class="mid" style="padding-block:5rem;text-align:center">
+  <span class="tag tag-out" style="font-size:.95rem">Not on the shelf</span>
+  <h1 style="margin-top:1rem">We couldn't find that page</h1>
+  <p class="lede" style="margin-inline:auto">It may have been returned, removed, or the link is mistyped.</p>
+  <a class="btn btn-primary" href="{% url 'gear:browse' %}?reset=1">Browse gear</a>
+</div>
+{% endblock %}

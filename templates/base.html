@@ -1,0 +1,182 @@
+{% load static %}<!doctype html>
+<html lang="en" data-theme="{{ theme }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}GearShare{% endblock %} · GearShare UWindsor</title>
+  <meta name="description" content="{% block description %}Borrow cameras, tents, tools and more from other students at the University of Windsor.{% endblock %}">
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/gearshare.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block bodyclass %}{% endblock %}">
+{% include "partials/icons.html" %}
+<a class="sr-only" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="{% url 'gear:home' %}" aria-label="GearShare home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 4h17a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H9l-6-6V10z" fill="#ffc629"/><circle cx="9" cy="16" r="2.4" fill="#0f3a5a"/><path d="M14 12h9M14 16h9M14 20h6" stroke="#0f3a5a" stroke-width="2.2" stroke-linecap="round"/></svg>
+      GearShare
+    </a>
+
+    <form class="topbar-search" action="{% url 'gear:browse' %}" role="search">
+      <svg class="icon"><use href="#i-search"/></svg>
+      <label class="sr-only" for="top-q">Search gear</label>
+      <input id="top-q" type="search" name="q" placeholder="Search cameras, tents, drills…" value="{{ request.GET.q|default:'' }}">
+    </form>
+
+    <nav class="nav" aria-label="Main">
+      <div class="dd dd-left">
+        <button class="dd-toggle" type="button">Browse <svg class="icon chev"><use href="#i-chev"/></svg></button>
+        <div class="dd-menu">
+          <div class="dd-cats">
+            {% for c in nav_categories %}
+              <a href="{{ c.get_absolute_url }}"><svg class="icon"><use href="#i-{{ c.icon }}"/></svg><span>{{ c.name }}<small>{{ c.blurb }}</small></span></a>
+            {% endfor %}
+          </div>
+          <div class="dd-sep"></div>
+          <a href="{% url 'gear:browse' %}?reset=1"><svg class="icon"><use href="#i-grid"/></svg>All gear</a>
+        </div>
+      </div>
+      {% if user.is_authenticated %}
+        <a href="{% url 'gear:item_create' %}" {% if request.resolver_match.url_name == 'item_create' %}aria-current="page"{% endif %}>Lend an item</a>
+        <a href="{% url 'gear:dashboard' %}" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+      {% else %}
+        <a href="{% url 'core:about' %}">How it works</a>
+      {% endif %}
+    </nav>
+
+    <div class="topbar-right">
+      <a class="icon-btn" href="{% url 'gear:saved' %}" aria-label="Saved items">
+        <svg class="icon"><use href="#i-heart"/></svg>
+        {% if not user.is_authenticated %}<span class="badge" data-saved-count {% if not guest_saved_count %}hidden{% endif %}>{{ guest_saved_count }}</span>{% endif %}
+      </a>
+
+      {% if user.is_authenticated %}
+        <div class="dd" id="notif-dd">
+          <button class="icon-btn dd-toggle" type="button" aria-label="Notifications" data-focus-first="false">
+            <svg class="icon"><use href="#i-bell"/></svg>
+            <span class="badge" id="notif-badge" {% if not unread_count %}hidden{% endif %}>{% if unread_count > 9 %}9+{% else %}{{ unread_count }}{% endif %}</span>
+          </button>
+          <div class="dd-menu notif-menu">
+            <header><h4>Notifications</h4><button class="linklike small" id="notif-mark-all" type="button">Mark all read</button></header>
+            <div class="notif-list" id="notif-list">
+              {% for n in nav_notifications %}
+                <a class="notif-row {% if not n.is_read %}unread{% endif %}" href="{% url 'core:notification_open' n.pk %}">
+                  <i class="dot"></i>
+                  <div><strong>{{ n.title }}</strong>{% if n.body %}<div class="small muted">{{ n.body|truncatechars:90 }}</div>{% endif %}<span>{{ n.created|timesince }} ago</span></div>
+                </a>
+              {% empty %}
+                <p class="notif-empty">Nothing yet. Requests, approvals and messages will show up here.</p>
+              {% endfor %}
+            </div>
+            <footer><a href="{% url 'core:notifications' %}"><svg class="icon"><use href="#i-list"/></svg>See all notifications</a></footer>
+          </div>
+        </div>
+
+        <div class="dd">
+          <button class="user-btn dd-toggle" type="button" aria-label="Account menu">
+            {% include "partials/avatar.html" with person=user size="sm" %}
+            <span class="uname">{{ user.first_name|default:user.username }}</span>
+            <svg class="icon chev"><use href="#i-chev"/></svg>
+          </button>
+          <div class="dd-menu">
+            <div class="dd-head"><strong>{{ user.get_full_name|default:user.username }}</strong><span>{{ user.email }}</span></div>
+            <div class="dd-sep"></div>
+            <a href="{% url 'gear:dashboard' %}"><svg class="icon"><use href="#i-grid"/></svg>Dashboard</a>
+            <a href="{% url 'gear:item_create' %}"><svg class="icon"><use href="#i-plus"/></svg>Lend an item</a>
+            <a href="{% url 'gear:saved' %}"><svg class="icon"><use href="#i-heart"/></svg>Saved items</a>
+            <a href="{% url 'core:history' %}"><svg class="icon"><use href="#i-history"/></svg>History</a>
+            <div class="dd-sep"></div>
+            <a href="{% url 'accounts:profile' %}"><svg class="icon"><use href="#i-user"/></svg>Profile</a>
+            <a href="{% url 'accounts:security' %}"><svg class="icon"><use href="#i-shield"/></svg>Sign-ins &amp; sessions</a>
+            <button class="dd-item" type="button" data-theme-toggle><svg class="icon"><use href="#i-moon"/></svg><span data-theme-label>{% if theme == "dark" %}Light theme{% else %}Dark theme{% endif %}</span></button>
+            {% if user.is_staff %}<a href="{% url 'admin:index' %}"><svg class="icon"><use href="#i-gear"/></svg>Admin</a>{% endif %}
+            <div class="dd-sep"></div>
+            <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
+              <button class="dd-item" type="submit"><svg class="icon"><use href="#i-logout"/></svg>Sign out</button>
+            </form>
+          </div>
+        </div>
+      {% else %}
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Toggle dark theme"><svg class="icon"><use href="#i-{% if theme == 'dark' %}sun{% else %}moon{% endif %}"/></svg></button>
+        <a class="btn btn-ghost btn-sm" style="color:#fff" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">Sign in</a>
+        <a class="btn btn-tag btn-sm" href="{% url 'accounts:register' %}">Create account</a>
+      {% endif %}
+      <button class="icon-btn menu-btn" type="button" aria-label="Menu" aria-expanded="false"><svg class="icon"><use href="#i-menu"/></svg></button>
+    </div>
+  </div>
+</header>
+
+{% if is_guest %}
+<div class="guest-strip" role="note">
+  <div class="wrap">
+    <span>You're browsing as a guest. You can look around and save items — create an account to borrow or lend.</span>
+    <span><a href="{% url 'accounts:register' %}">Create account</a> · <a href="{% url 'accounts:login' %}">Sign in</a></span>
+  </div>
+</div>
+{% endif %}
+
+{% if messages %}
+<div class="flashes" aria-live="polite">
+  {% for m in messages %}
+    <div class="flash {{ m.tags }}"><p>{{ m }}</p><button type="button" aria-label="Dismiss"><svg class="icon"><use href="#i-x"/></svg></button></div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<main id="main">{% block content %}{% endblock %}</main>
+
+{% block footer %}
+<footer class="footer">
+  <div class="wrap">
+    <div>
+      <a class="brand" style="color:var(--ink)" href="{% url 'gear:home' %}">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 4h17a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H9l-6-6V10z" fill="#ffc629"/><circle cx="9" cy="16" r="2.4" fill="#0f3a5a"/><path d="M14 12h9M14 16h9M14 20h6" stroke="#0f3a5a" stroke-width="2.2" stroke-linecap="round"/></svg>
+        GearShare</a>
+      <p class="muted small" style="margin-top:.7rem;max-width:34ch">Short-term lending between University of Windsor students. Built by Group 12, Master of Applied Computing.</p>
+    </div>
+    <div><h4>Borrow</h4><ul>
+      <li><a href="{% url 'gear:browse' %}?reset=1">All gear</a></li>
+      <li><a href="{% url 'gear:saved' %}">Saved items</a></li>
+      <li><a href="{% url 'core:about' %}">How it works</a></li>
+    </ul></div>
+    <div><h4>Account</h4><ul>
+      {% if user.is_authenticated %}
+        <li><a href="{% url 'gear:dashboard' %}">Dashboard</a></li>
+        <li><a href="{% url 'core:history' %}">History</a></li>
+        <li><a href="{% url 'accounts:security' %}">Sign-ins &amp; sessions</a></li>
+      {% else %}
+        <li><a href="{% url 'accounts:register' %}">Create account</a></li>
+        <li><a href="{% url 'accounts:login' %}">Sign in</a></li>
+        <li><a href="{% url 'accounts:password_reset' %}">Forgot password</a></li>
+      {% endif %}
+    </ul></div>
+    <div><h4>Project</h4><ul>
+      <li><a href="{{ github_repo_url }}" rel="noopener"><svg class="icon"><use href="#i-github"/></svg> Source on GitHub</a></li>
+      <li><a href="{% url 'core:cookies' %}">Cookies &amp; session data</a></li>
+    </ul></div>
+    <div class="legal"><span>© {% now "Y" %} GearShare · University of Windsor student project</span><span>Photos: Unsplash contributors</span></div>
+  </div>
+</footer>
+{% endblock %}
+
+{% if not cookie_consent %}
+<div class="cookie-bar" role="dialog" aria-label="Cookie choices">
+  <h4 style="margin-bottom:.3rem">Cookies on GearShare</h4>
+  <p>We use essential cookies to keep you signed in and protect forms. With your OK we also remember your theme and your last visit. <a href="{% url 'core:cookies' %}">See every cookie</a>.</p>
+  <div class="btns">
+    <button class="btn btn-primary btn-sm" type="button" data-consent="all">Allow all</button>
+    <button class="btn btn-sm" type="button" data-consent="essential">Essential only</button>
+  </div>
+</div>
+{% endif %}
+
+<script src="{% static 'js/gearshare.js' %}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

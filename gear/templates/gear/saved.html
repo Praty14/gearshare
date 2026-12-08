@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Saved items{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head">
+    <div>
+      <h1>Saved items</h1>
+      <p>{% if user.is_authenticated %}Saved to your account.{% else %}Saved in this browser session. <a href="{% url 'accounts:register' %}">Create an account</a> and they'll move over automatically.{% endif %}</p>
+    </div>
+  </div>
+  <div class="grid-items">
+    {% for item in items %}{% include "partials/item_card.html" %}{% empty %}
+      <div class="empty" style="grid-column:1/-1">
+        <svg class="icon"><use href="#i-heart"/></svg>
+        <h3>Nothing saved yet</h3>
+        <p>Tap the heart on any item to keep it here for later.</p>
+        <a class="btn btn-primary" href="{% url 'gear:browse' %}?reset=1">Browse gear</a>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

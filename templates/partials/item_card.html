@@ -1,0 +1,24 @@
+{% with st=item.status_label cover=item.cover %}
+<article class="card-item">
+  <div class="photo">
+    {% if cover %}
+      <img src="{{ cover.thumb_url }}" alt="{{ item.title }}" loading="lazy" width="900" height="675">
+    {% endif %}
+    <span class="tag-string"><span class="tag tag-{{ st.0 }}">{{ st.1 }}</span></span>
+    <button class="save-btn" type="button" data-save="{% url 'gear:toggle_save' item.pk %}"
+            aria-pressed="{% if item.pk in saved_ids %}true{% else %}false{% endif %}"
+            aria-label="{% if item.pk in saved_ids %}Remove from saved{% else %}Save for later{% endif %}">
+      <svg class="icon"><use href="#i-heart"/></svg>
+    </button>
+  </div>
+  <div class="body">
+    <h3><a href="{{ item.get_absolute_url }}">{{ item.title }}</a></h3>
+    <div class="meta">
+      <span>{{ item.category.name }}</span>
+      <span><svg class="icon"><use href="#i-pin"/></svg> {{ item.pickup_location|truncatechars:24 }}</span>
+      {% if item.avg_rating %}<span class="rating-inline"><svg class="icon"><use href="#i-star"/></svg>{{ item.avg_rating|floatformat:1 }}</span>{% endif %}
+      <span>{% if item.deposit %}${{ item.deposit|floatformat:0 }} deposit{% else %}No deposit{% endif %}</span>
+    </div>
+  </div>
+</article>
+{% endwith %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{% if current_cat %}{{ current_cat.name }}{% else %}Browse gear{% endif %}{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="browse-head">
+    <h1 style="margin:0">{% if current_cat %}{{ current_cat.name }}{% elif filters.q %}Results for “{{ filters.q }}”{% else %}All gear{% endif %}</h1>
+    <p class="muted" style="margin:.3rem 0 0">{{ paginator.count }} item{{ paginator.count|pluralize }}{% if current_cat.blurb %} · {{ current_cat.blurb }}{% endif %}</p>
+  </div>
+
+  <form class="filterbar" method="get" id="filters">
+    <div class="search">
+      <svg class="icon"><use href="#i-search"/></svg>
+      <label class="sr-only" for="f-q">Keyword</label>
+      <input id="f-q" type="search" name="q" value="{{ filters.q }}" placeholder="Keyword">
+    </div>
+    <input type="hidden" name="category" value="{{ filters.category }}">
+    <input type="hidden" name="condition" value="{{ filters.condition }}">
+    <input type="hidden" name="sort" value="{{ filters.sort }}">
+
+    <div class="dd dd-left">
+      <button type="button" class="chip-btn dd-toggle {% if current_cat %}on{% endif %}">{{ current_cat.name|default:"Category" }} <svg class="icon chev"><use href="#i-chev"/></svg></button>
+      <div class="dd-menu">
+        <a href="?{{ querystring }}&category=" {% if not filters.category %}aria-current="true"{% endif %}><svg class="icon"><use href="#i-grid"/></svg>All categories</a>
+        {% for c in categories %}
+          <a href="?q={{ filters.q|urlencode }}&condition={{ filters.condition }}&start={{ filters.start }}&end={{ filters.end }}&sort={{ filters.sort }}&free={{ filters.free }}&category={{ c.slug }}" {% if filters.category == c.slug %}aria-current="true"{% endif %}>
+            <svg class="icon"><use href="#i-{{ c.icon }}"/></svg>{{ c.name }}<span class="muted small" style="margin-left:auto">{{ c.n }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="dd dd-left">
+      <button type="button" class="chip-btn dd-toggle {% if filters.start or filters.end %}on{% endif %}" data-focus-first="false">
+        <svg class="icon"><use href="#i-cal"/></svg>{% if filters.start %}{{ filters.start }}{% if filters.end and filters.end != filters.start %} → {{ filters.end }}{% endif %}{% else %}Dates{% endif %} <svg class="icon chev"><use href="#i-chev"/></svg>
+      </button>
+      <div class="dd-menu dd-dates">
+        <p class="small muted" style="margin-bottom:.7rem">Show only items free for every day in this range.</p>
+        <div class="row-2">
+          <div class="field"><label for="f-start">From</label><input id="f-start" type="date" name="start" value="{{ filters.start }}"></div>
+          <div class="field"><label for="f-end">To</label><input id="f-end" type="date" name="end" value="{{ filters.end }}"></div>
+        </div>
+        <button class="btn btn-primary btn-sm btn-block" type="submit">Apply dates</button>
+      </div>
+    </div>
+
+    <div class="dd dd-left">
+      <button type="button" class="chip-btn dd-toggle {% if filters.condition %}on{% endif %}">{{ condition_label|default:"Condition" }} <svg class="icon chev"><use href="#i-chev"/></svg></button>
+      <div class="dd-menu">
+        <a href="?q={{ filters.q|urlencode }}&category={{ filters.category }}&start={{ filters.start }}&end={{ filters.end }}&sort={{ filters.sort }}&free={{ filters.free }}&condition=" {% if not filters.condition %}aria-current="true"{% endif %}>Any condition</a>
+        {% for val, label in conditions %}
+          <a href="?q={{ filters.q|urlencode }}&category={{ filters.category }}&start={{ filters.start }}&end={{ filters.end }}&sort={{ filters.sort }}&free={{ filters.free }}&condition={{ val }}" {% if filters.condition == val %}aria-current="true"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <label class="chip-btn {% if filters.free %}on{% endif %}" style="cursor:pointer">
+      <input type="checkbox" name="free" value="1" {% if filters.free %}checked{% endif %} onchange="this.form.submit()" style="accent-color:var(--tag)"> No deposit
+    </label>
+
+    <div class="dd" style="margin-left:auto">
+      <button type="button" class="chip-btn dd-toggle"><svg class="icon"><use href="#i-swap"/></svg>{{ sort_label }} <svg class="icon chev"><use href="#i-chev"/></svg></button>
+      <div class="dd-menu">
+        {% for key, label in sorts.items %}
+          <a href="?q={{ filters.q|urlencode }}&category={{ filters.category }}&condition={{ filters.condition }}&start={{ filters.start }}&end={{ filters.end }}&free={{ filters.free }}&sort={{ key }}" {% if filters.sort == key or not filters.sort and key == "new" %}aria-current="true"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </form>
+
+  {% if has_filters %}
+    <div class="active-filters">
+      <span>Filters kept in your session:</span>
+      <a class="x" href="?reset=1"><svg class="icon"><use href="#i-x"/></svg>Clear all</a>
+    </div>
+  {% endif %}
+  {% if date_error %}<div class="form-errors">{{ date_error }}</div>{% endif %}
+
+  <div class="grid-items">
+    {% for item in items %}{% include "partials/item_card.html" %}{% empty %}
+      <div class="empty" style="grid-column:1/-1">
+        <svg class="icon"><use href="#i-search"/></svg>
+        <h3>No gear matches those filters</h3>
+        <p>Try fewer words, a different category or other dates.</p>
+        <a class="btn" href="?reset=1">Clear filters</a>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if is_paginated %}
+  <nav class="pagination" aria-label="Pages">
+    {% if page_obj.has_previous %}<a class="btn btn-sm" href="?{{ querystring }}&page={{ page_obj.previous_page_number }}"><svg class="icon"><use href="#i-left"/></svg>Previous</a>{% endif %}
+    <span class="btn btn-sm btn-ghost">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a class="btn btn-sm" href="?{{ querystring }}&page={{ page_obj.next_page_number }}">Next<svg class="icon"><use href="#i-right"/></svg></a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}
