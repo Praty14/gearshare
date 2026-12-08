@@ -1,0 +1,29 @@
+{% extends "accounts/_auth_layout.html" %}
+{% block title %}Sign in{% endblock %}
+{% block form %}
+<h1 style="font-size:2rem">Sign in</h1>
+<p class="muted">New here? <a href="{% url 'accounts:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Create an account</a></p>
+
+<a class="btn btn-github btn-block btn-lg {% if not github_enabled %}is-disabled{% endif %}" href="{% url 'accounts:github_login' %}{% if next %}?next={{ next|urlencode }}{% endif %}" style="margin-top:1rem">
+  <svg class="icon"><use href="#i-github"/></svg>Continue with GitHub
+</a>
+{% if not github_enabled %}<p class="tiny muted" style="margin:.4rem 0 0">GitHub sign-in needs OAuth keys in <code>.env</code> — see README.</p>{% endif %}
+
+<div class="divider">or use your password</div>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+  {% include "partials/field.html" with field=form.username %}
+  {% include "partials/field.html" with field=form.password %}
+  <div class="auth-links">
+    <label class="check">{{ form.remember_me }} {{ form.remember_me.label }}</label>
+    <a href="{% url 'accounts:password_reset' %}">Forgot password?</a>
+  </div>
+  <button class="btn btn-primary btn-block btn-lg" type="submit">Sign in</button>
+</form>
+
+<div class="divider">just looking?</div>
+<a class="btn btn-block" href="{% url 'accounts:guest' %}"><svg class="icon"><use href="#i-eye"/></svg>Continue as guest</a>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Cookies &amp; session data{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head"><div><h1>Cookies &amp; session data</h1><p>Exactly what GearShare stores in your browser and in your session.</p></div></div>
+  <div class="{% if user.is_authenticated %}acct{% endif %}">
+    {% if user.is_authenticated %}{% include "partials/account_nav.html" %}{% endif %}
+    <div>
+      <div class="panel">
+        <h3>Cookies</h3>
+        <div class="table-scroll">
+          <table class="table cookie-table">
+            <thead><tr><th>Name</th><th>What it's for</th><th>In your browser now</th></tr></thead>
+            <tbody>{% for r in rows %}<tr><td>{{ r.name }}</td><td>{{ r.purpose }}</td><td>{% if r.present %}<span class="ok">Yes</span>{% else %}<span class="muted">No</span>{% endif %}</td></tr>{% endfor %}</tbody>
+          </table>
+        </div>
+        <div style="display:flex;gap:.5rem;margin-top:1rem;flex-wrap:wrap">
+          <form method="post" action="{% url 'core:cookie_consent' %}">{% csrf_token %}<input type="hidden" name="choice" value="all"><button class="btn btn-sm {% if cookie_consent == 'all' %}btn-primary{% endif %}">Allow all cookies</button></form>
+          <form method="post" action="{% url 'core:cookie_consent' %}">{% csrf_token %}<input type="hidden" name="choice" value="essential"><button class="btn btn-sm {% if cookie_consent == 'essential' %}btn-primary{% endif %}">Essential only</button></form>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Your session</h3>
+        <p class="small muted">Stored on our server, linked to the <code>sessionid</code> cookie. {% if user.is_authenticated %}{% if at_close %}Ends when you close the browser.{% else %}Lasts until {{ expiry|date:"M j, Y" }}.{% endif %}{% endif %}</p>
+        <table class="table">
+          <tbody>{% for label, val in session_rows %}<tr><td>{{ label }}</td><td><strong>{{ val }}</strong></td></tr>{% endfor %}</tbody>
+        </table>
+        <form method="post" action="{% url 'core:clear_session_data' %}" style="margin-top:1rem">{% csrf_token %}<button class="btn btn-sm btn-danger">Clear recently viewed &amp; saved search</button></form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

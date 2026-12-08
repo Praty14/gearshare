@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head"><div><h1>Profile</h1><p>How other students see you. <a href="{% url 'accounts:public_profile' user.username %}">View public profile</a></p></div></div>
+  <div class="acct">
+    {% include "partials/account_nav.html" %}
+    <div>
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        <div class="panel">
+          <h3>Photo</h3>
+          <div style="display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap">
+            {% if user.profile.avatar %}
+              <img id="avatar-preview" class="avatar avatar-lg" src="{{ user.profile.avatar.url }}" alt="Your profile photo">
+            {% else %}
+              <img id="avatar-preview" class="avatar avatar-lg" alt="" hidden>
+              <span id="avatar-fallback" class="avatar avatar-lg">{{ user.profile.initials }}</span>
+            {% endif %}
+            <div>
+              <label class="btn btn-sm" style="position:relative;overflow:hidden">
+                <svg class="icon"><use href="#i-upload"/></svg>Upload a photo
+                {{ pform.avatar }}
+              </label>
+              {% if user.profile.avatar %}<button class="btn btn-sm btn-ghost" name="remove_avatar" value="1">Remove</button>{% endif %}
+              <p class="small muted" style="margin:.4rem 0 0">JPG, PNG or WebP. We crop it square at 480px.</p>
+              {{ pform.avatar.errors }}
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>About you</h3>
+          <div class="row-2">
+            {% include "partials/field.html" with field=uform.first_name %}
+            {% include "partials/field.html" with field=uform.last_name %}
+          </div>
+          {% include "partials/field.html" with field=uform.email %}
+          {% include "partials/field.html" with field=pform.bio %}
+          <div class="row-2">
+            {% include "partials/field.html" with field=pform.program %}
+            {% include "partials/field.html" with field=pform.pickup_spot %}
+          </div>
+          {% include "partials/field.html" with field=pform.email_notifications %}
+          <button class="btn btn-primary" type="submit">Save profile</button>
+        </div>
+      </form>
+
+      <div class="panel">
+        <div class="panel-head"><h3><svg class="icon"><use href="#i-github"/></svg> GitHub</h3></div>
+        {% if user.profile.github_username %}
+          <p>Linked to <a href="https://github.com/{{ user.profile.github_username }}" rel="noopener">@{{ user.profile.github_username }}</a>. You can sign in with GitHub.</p>
+          <form method="post" action="{% url 'accounts:github_unlink' %}">{% csrf_token %}<button class="btn btn-sm btn-danger">Unlink GitHub</button></form>
+        {% else %}
+          <p class="muted">Link your GitHub account to sign in with one click.</p>
+          <a class="btn btn-github btn-sm {% if not github_enabled %}is-disabled{% endif %}" href="{% url 'accounts:github_login' %}"><svg class="icon"><use href="#i-github"/></svg>Link GitHub</a>
+          {% if not github_enabled %}<p class="tiny muted" style="margin-top:.4rem">Add GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET to <code>.env</code> to turn this on.</p>{% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

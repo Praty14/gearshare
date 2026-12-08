@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}How it works{% endblock %}
+{% block content %}
+<div class="mid">
+  <div class="page-head"><div><h1>How GearShare works</h1><p>Short-term lending between UWindsor students — accountable, rated, and free.</p></div></div>
+
+  <div class="panel">
+    <h3>Why it exists</h3>
+    <p>Students buy cameras, tents and tools for one project or one trip, then rarely touch them again. Meanwhile, usable equipment sits in dorms and apartments across campus. Group chats don't track who has what or when it's due back. GearShare gives that lending a proper home: listings with photos, booking dates, approvals, a message thread, and ratings after every return.</p>
+  </div>
+
+  <div class="panel">
+    <h3>Borrowing</h3>
+    <ol class="steps" style="padding:0;margin:0;border-top:0">
+      <li><strong>Find it</strong><p>Search, or filter by category and the dates you need.</p></li>
+      <li><strong>Request</strong><p>Pick dates within the owner's window and say what it's for.</p></li>
+      <li><strong>Get approved</strong><p>The owner approves; you get a notification.</p></li>
+      <li><strong>Pick up</strong><p>Meet at the listed spot. Use the thread for timing.</p></li>
+      <li><strong>Return</strong><p>Bring it back by the due date, then leave a review.</p></li>
+    </ol>
+  </div>
+
+  <div class="panel">
+    <h3>Lending</h3>
+    <p>List an item with photos, the dates it's available, the longest loan you're comfortable with and an optional refundable deposit. You decide every request. Approving one automatically closes any other request that overlaps those dates.</p>
+    {% if user.is_authenticated %}<a class="btn btn-primary" href="{% url 'gear:item_create' %}">Lend an item</a>{% else %}<a class="btn btn-primary" href="{% url 'accounts:register' %}">Create an account</a> <a class="btn" href="{% url 'accounts:guest' %}">Browse as a guest</a>{% endif %}
+  </div>
+
+  <div class="panel">
+    <h3>Your data</h3>
+    <p>We keep a history of your activity and sign-ins so you can see what happened on your account. You can end sessions on other devices at any time. See <a href="{% url 'core:cookies' %}">cookies &amp; session data</a> for everything stored in your browser.</p>
+  </div>
+</div>
+{% endblock %}
