@@ -1,3 +1,4 @@
+# Author: Paramveer Singh
 # FILE: core/images.py  (photo upload pipeline)
 # PURPOSE: Checks and processes every uploaded photo (item photos and profile pictures).
 #   validate_image_file() - rejects files that are too big, too small, or not really images
