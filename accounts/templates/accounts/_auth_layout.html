@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load static %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-art">
+    <img src="{% static 'img/auth.jpg' %}" alt="" onerror="this.remove()">
+    <span class="tag" style="align-self:flex-start;margin-bottom:1rem">{% block art_tag %}Due back Friday{% endblock %}</span>
+    <h2>{% block art_title %}The gear you need is probably in a dorm down the hall.{% endblock %}</h2>
+    <p>{% block art_text %}GearShare connects UWindsor students who have equipment with students who need it for a day, a weekend or a project.{% endblock %}</p>
+  </div>
+  <div class="auth-form">
+    <div class="narrow">{% block form %}{% endblock %}</div>
+  </div>
+</div>
+{% endblock %}

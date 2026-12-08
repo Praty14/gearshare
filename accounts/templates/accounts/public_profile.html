@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ person.get_full_name|default:person.username }}{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="profile-hero">
+    {% include "partials/avatar.html" with person=person size="lg" %}
+    <div>
+      <h1 style="margin:0">{{ person.get_full_name|default:person.username }}</h1>
+      <p class="muted" style="margin:.3rem 0 .5rem">@{{ person.username }}{% if person.profile.program %} · {{ person.profile.program }}{% endif %} · joined {{ person.date_joined|date:"F Y" }}</p>
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+        {% with r=person.profile.rating %}{% if r.1 %}<span class="chip">★ {{ r.0 }} · {{ r.1 }} review{{ r.1|pluralize }}</span>{% endif %}{% endwith %}
+        {% if person.profile.pickup_spot %}<span class="chip"><svg class="icon"><use href="#i-pin"/></svg>{{ person.profile.pickup_spot }}</span>{% endif %}
+        {% if person.profile.github_username %}<a class="chip" href="https://github.com/{{ person.profile.github_username }}" rel="noopener"><svg class="icon"><use href="#i-github"/></svg>{{ person.profile.github_username }}</a>{% endif %}
+      </div>
+    </div>
+  </div>
+  {% if person.profile.bio %}<p class="lede">{{ person.profile.bio }}</p>{% endif %}
+
+  <section class="section" style="padding-top:1rem">
+    <div class="section-head"><h2>Lending</h2></div>
+    <div class="grid-items">{% for item in items %}{% include "partials/item_card.html" %}{% empty %}<p class="muted">Nothing listed right now.</p>{% endfor %}</div>
+  </section>
+
+  {% if reviews %}
+  <section class="section" style="padding-top:0">
+    <div class="section-head"><h2>What borrowers say</h2></div>
+    <div class="panel">
+      {% for r in reviews %}
+        <div class="review">
+          {% include "partials/avatar.html" with person=r.reviewer size="sm" %}
+          <div><strong>{{ r.reviewer.first_name|default:r.reviewer.username }}</strong> <span class="stars">{% for i in "12345" %}{% if forloop.counter <= r.rating %}★{% endif %}{% endfor %}</span> <span class="muted small">on {{ r.item.title }}</span>{% if r.comment %}<p>{{ r.comment }}</p>{% endif %}</div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

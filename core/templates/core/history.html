@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}History{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="page-head"><div><h1>History</h1><p>Everything you've done on GearShare, newest first.</p></div></div>
+  <div class="acct">
+    {% include "partials/account_nav.html" %}
+    <div class="panel">
+      <form class="toolbar" method="get">
+        <div class="search">
+          <svg class="icon"><use href="#i-search"/></svg>
+          <label class="sr-only" for="h-q">Search history</label>
+          <input id="h-q" type="search" name="q" value="{{ q }}" placeholder="Search your history">
+        </div>
+        <input type="hidden" name="group" value="{{ group }}">
+        <div class="dd">
+          <button type="button" class="chip-btn dd-toggle {% if group %}on{% endif %}">{{ group_label }} <svg class="icon chev"><use href="#i-chev"/></svg></button>
+          <div class="dd-menu">
+            {% for key, label in group_labels.items %}<a href="?group={{ key }}&q={{ q|urlencode }}" {% if group == key %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+          </div>
+        </div>
+      </form>
+
+      {% for day, acts in days.items %}
+        <div class="day-group">
+          <h3>{{ day|date:"l, F j, Y" }}</h3>
+          {% for a in acts %}
+            <div class="act-row">
+              <span class="act-ico {{ a.group }}"><svg class="icon"><use href="#i-{% if a.group == 'account' %}{% if a.verb == 'password' %}key{% else %}user{% endif %}{% elif a.group == 'listings' %}{% if a.verb == 'uploaded' %}image{% else %}box{% endif %}{% elif a.verb == 'messaged' %}msg{% elif a.verb == 'saved' %}heart{% elif a.verb == 'reviewed' %}star{% else %}swap{% endif %}"/></svg></span>
+              <div>
+                {% if a.url %}<a href="{{ a.url }}">{{ a.description }}</a>{% else %}{{ a.description }}{% endif %}
+                {% if a.ip_address %}<div class="tiny muted">from {{ a.ip_address }}</div>{% endif %}
+              </div>
+              <time datetime="{{ a.created|date:'c' }}">{{ a.created|date:"g:i a" }}</time>
+            </div>
+          {% endfor %}
+        </div>
+      {% empty %}
+        <div class="empty"><svg class="icon"><use href="#i-history"/></svg><h3>No history{% if q or group %} matches{% endif %}</h3><p class="small">{% if q or group %}Try a different search or filter.{% else %}Listings, loans and sign-ins will be recorded here.{% endif %}</p></div>
+      {% endfor %}
+
+      {% if page.paginator.num_pages > 1 %}
+      <nav class="pagination">
+        {% if page.has_previous %}<a class="btn btn-sm" href="?group={{ group }}&q={{ q|urlencode }}&page={{ page.previous_page_number }}">Newer</a>{% endif %}
+        <span class="btn btn-sm btn-ghost">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a class="btn btn-sm" href="?group={{ group }}&q={{ q|urlencode }}&page={{ page.next_page_number }}">Older</a>{% endif %}
+      </nav>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
